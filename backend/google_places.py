@@ -13,30 +13,18 @@ class GooglePlacesService:
             logger.error(f"Failed to initialize Google Maps client: {e}")
             self.gmaps = None
     
-    def get_nearby_shops(self, latitude, longitude, radius=50, place_type='store'):
-        """
-        Get nearby shops from Google Places API
-        
-        Args:
-            latitude: User's latitude
-            longitude: User's longitude
-            radius: Search radius in meters (default 50m)
-            place_type: Type of places to search for
-        
-        Returns:
-            List of shop dictionaries
-        """
+    def get_nearby_shops(self, latitude, longitude, radius=50, place_type=None, keyword=None):
         try:
-            if not self.gmaps:
-                logger.error("Google Maps client not initialized")
-                return []
-                
-            # Search for nearby places
-            places_result = self.gmaps.places_nearby(
-                location=(latitude, longitude),
-                radius=radius,
-                type=place_type  # 'store', 'restaurant', 'supermarket', etc.
-            )
+            params = {
+                'location': (latitude, longitude),
+                'radius': radius,
+            }
+            if place_type:
+                params['type'] = place_type
+            if keyword:
+                params['keyword'] = keyword
+
+            places_result = self.gmaps.places_nearby(**params)
             
             shops = []
             for place in places_result.get('results', []):

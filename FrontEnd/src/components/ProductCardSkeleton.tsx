@@ -1,12 +1,19 @@
-import { Card, SkeletonText, Skeleton } from "@chakra-ui/react";
+import { Box, SkeletonText, Skeleton } from "@chakra-ui/react";
+
 const ProductCardSkeleton = () => {
   return (
-    <Card>
-      <Skeleton height={200} />
-      <Card p={4}>
-        <SkeletonText noOfLines={2} gap={4} />
-      </Card>
-    </Card>
+    <Box
+      borderWidth="1px"
+      borderRadius="lg"
+      overflow="hidden"
+      p={4}
+      boxShadow="md"
+    >
+      <Skeleton height="200px" mb={4} />
+      <Box p={4}>
+        <SkeletonText noOfLines={2} spacing="4" />
+      </Box>
+    </Box>
   );
 };
 

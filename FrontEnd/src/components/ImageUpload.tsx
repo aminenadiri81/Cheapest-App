@@ -1,30 +1,85 @@
-import { FileUpload, Float, useFileUploadContext } from "@chakra-ui/react";
-import { LuX } from "react-icons/lu";
+import React, { useRef } from "react";
+import { Box, Image, IconButton, Button, Text } from "@chakra-ui/react";
+import { CloseIcon, AddIcon } from "@chakra-ui/icons";
 
-const ImageUpload = () => {
-  const fileUpload = useFileUploadContext();
-  const files = fileUpload.acceptedFiles;
-  if (files.length === 0) return null;
+interface ImageUploadProps {
+  images: File[];
+  previews: string[];
+  onRemove: (index: number) => void;
+  onFilesAdded: (files: File[]) => void;
+  maxSizeMB?: number;
+}
+
+const ImageUpload: React.FC<ImageUploadProps> = ({
+  images,
+  previews,
+  onRemove,
+  onFilesAdded,
+  maxSizeMB = 5,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const filesArr = Array.from(e.target.files);
+      const validFiles = filesArr.filter(
+        (file) => file.size <= maxSizeMB * 1024 * 1024
+      );
+      onFilesAdded(validFiles);
+    }
+  };
 
   return (
-    <FileUpload.ItemGroup>
-      {files.map((file) => (
-        <FileUpload.Item
-          w="auto"
-          boxSize="20"
-          p="2"
-          file={file}
-          key={file.name}
-        >
-          <FileUpload.ItemPreviewImage />
-          <Float placement="top-end">
-            <FileUpload.ItemDeleteTrigger boxSize="4" layerStyle="fill.solid">
-              <LuX />
-            </FileUpload.ItemDeleteTrigger>
-          </Float>
-        </FileUpload.Item>
-      ))}
-    </FileUpload.ItemGroup>
+    <Box>
+      <input
+        type="file"
+        accept="image/*"
+        multiple
+        style={{ display: "none" }}
+        ref={fileInputRef}
+        onChange={handleFileChange}
+      />
+      <Button
+        onClick={() => fileInputRef.current?.click()}
+        variant="outline"
+        w="full"
+        leftIcon={<AddIcon />}
+        mb={2}
+      >
+        Add Images (Max {maxSizeMB}MB each)
+      </Button>
+      {images.length > 0 && (
+        <Box mt={2}>
+          <Text fontSize="sm" color="gray.600" mb={2}>
+            {images.length} image(s) selected
+          </Text>
+          <Box display="flex" gap={2} flexWrap="wrap">
+            {images.map((file, index) => (
+              <Box key={file.name + index} position="relative">
+                <Image
+                  src={previews[index]}
+                  alt={`Preview ${index + 1}`}
+                  boxSize="80px"
+                  objectFit="cover"
+                  borderRadius="md"
+                />
+                <IconButton
+                  aria-label="Remove image"
+                  size="xs"
+                  position="absolute"
+                  top={-2}
+                  right={-2}
+                  colorScheme="red"
+                  borderRadius="full"
+                  onClick={() => onRemove(index)}
+                  icon={<CloseIcon />}
+                />
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
+    </Box>
   );
 };
 

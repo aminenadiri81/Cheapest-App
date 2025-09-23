@@ -1,4 +1,4 @@
-import { Card, Image, Text } from "@chakra-ui/react";
+import { Box, Image, Text } from "@chakra-ui/react";
 import type { FetchProducts } from "./Hooks/useProducts";
 
 interface Props {
@@ -12,13 +12,19 @@ const ProductCard = ({ product }: Props) => {
       : "https://picsum.photos/300/200?grayscale";
 
   return (
-    <Card>
-      <Image src={imageUrl} alt={product.title} />
-      <Card>
-        <Card>{product.title}</Card>
-        <Text>${product.price}</Text>
-      </Card>
-    </Card>
+    <Box
+      borderWidth="1px"
+      borderRadius="lg"
+      overflow="hidden"
+      boxShadow="md"
+      p={4}
+    >
+      <Image src={imageUrl} alt={product.title} borderRadius="md" mb={2} />
+      <Box p={2}>
+        <Text fontWeight="bold">{product.title}</Text>
+        <Text color="gray.600">${product.price}</Text>
+      </Box>
+    </Box>
   );
 };
 

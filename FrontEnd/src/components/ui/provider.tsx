@@ -1,14 +1,20 @@
 "use client";
 
-import { ChakraProvider, extendTheme } from "@chakra-ui/react";
-import { ColorModeProvider, type ColorModeProviderProps } from "./color-mode";
+import { ChakraProvider, extendTheme, ColorModeScript } from "@chakra-ui/react";
 
-const theme = extendTheme({}); // You can customize your theme here
+const theme = extendTheme({
+  config: {
+    initialColorMode: "light", // Or "dark" if you want
+    useSystemColorMode: true,
+  },
+  // Add your theme customization here if needed
+});
 
-export function Provider(props: ColorModeProviderProps) {
+export function Provider({ children }: { children: React.ReactNode }) {
   return (
     <ChakraProvider theme={theme}>
-      <ColorModeProvider {...props} />
+      <ColorModeScript initialColorMode={theme.config.initialColorMode} />
+      {children}
     </ChakraProvider>
   );
 }

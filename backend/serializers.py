@@ -1,3 +1,4 @@
+from itertools import product
 from rest_framework import serializers
 from .models import Comment, Collection, Product, ProductImage, Shop
 
@@ -48,15 +49,17 @@ class ProductSerializer(serializers.ModelSerializer):
     shop_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
     
     # User location for 20m validation
-    user_latitude = serializers.DecimalField(max_digits=20, decimal_places=6, write_only=True)
-    user_longitude = serializers.DecimalField(max_digits=20, decimal_places=6, write_only=True)
+    user_latitude = serializers.DecimalField(max_digits=20, decimal_places=10, write_only=True)
+    user_longitude = serializers.DecimalField(max_digits=20, decimal_places=10, write_only=True)
     
     # For storing Google Places data when no shop is selected
     shop_place_id = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     shop_name = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     shop_address = serializers.CharField(required=False, allow_null=True, allow_blank=True)
-    shop_latitude = serializers.DecimalField(max_digits=20, decimal_places=6, required=False, allow_null=True)
-    shop_longitude = serializers.DecimalField(max_digits=20, decimal_places=6, required=False, allow_null=True)
+    shop_latitude = serializers.DecimalField(max_digits=20, decimal_places=10, required=False, allow_null=True)
+    shop_longitude = serializers.DecimalField(max_digits=20, decimal_places=10, required=False, allow_null=True)
+    
+    
     
     # Keep your existing image upload field
     uploaded_images = serializers.ListField(
@@ -71,6 +74,8 @@ class ProductSerializer(serializers.ModelSerializer):
                  'shop', 'shop_id', 'shop_place_id', 'shop_name', 'shop_address',
                  'shop_latitude', 'shop_longitude', 'description', 'created_at', 
                  'comments', 'images', 'uploaded_images', 'user_latitude', 'user_longitude']
+        
+                
     
     def validate(self, data):
         """Validate that shop is within 20 meters of user location"""
@@ -96,28 +101,48 @@ class ProductSerializer(serializers.ModelSerializer):
         uploaded_images = validated_data.pop('uploaded_images', [])
         shop_id = validated_data.pop('shop_id', None)
         
+        # Remove these from validated_data as they're not model fields
+        shop_latitude = validated_data.pop('shop_latitude', None)
+        shop_longitude = validated_data.pop('shop_longitude', None)
+        user_latitude = validated_data.pop('user_latitude', None)
+        user_longitude = validated_data.pop('user_longitude', None)
+        validated_data.pop('shop_place_id', None)
+        validated_data.pop('shop_name', None)
+        validated_data.pop('shop_address', None)
+        
         # Handle shop assignment
         if shop_id:
             try:
                 shop = Shop.objects.get(id=shop_id, is_active=True)
                 validated_data['shop'] = shop
-                # Update product location to shop location
                 validated_data['latitude'] = shop.latitude
                 validated_data['longitude'] = shop.longitude
             except Shop.DoesNotExist:
                 raise serializers.ValidationError({'shop_id': 'Invalid shop ID'})
+        elif shop_latitude and shop_longitude:
+            # Use coordinates from frontend when no shop_id
+            validated_data['latitude'] = shop_latitude
+            validated_data['longitude'] = shop_longitude
         
+        # Set the user's location if your model requires it
+        if user_latitude is not None:
+            validated_data['user_latitude'] = user_latitude
+        if user_longitude is not None:
+            validated_data['user_longitude'] = user_longitude
+
         product = Product.objects.create(**validated_data)
         
         for image in uploaded_images:
             ProductImage.objects.create(product=product, image=image)
-        
-        return product
 
+        return product
 class CollectionSerializer(serializers.ModelSerializer):
     products = ProductSerializer(many=True, read_only=True)
-    products_count = serializers.IntegerField(read_only=True)
+    products_count = serializers.IntegerField(read_only=True)   
     
     class Meta:
         model = Collection
         fields = ['id', 'title', 'products_count', 'products']
+        
+
+

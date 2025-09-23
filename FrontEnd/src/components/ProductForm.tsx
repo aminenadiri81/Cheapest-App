@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
 import { z } from "zod";
@@ -9,7 +9,6 @@ import {
   Textarea,
   VStack,
   Text,
-  Image,
   Heading,
   Flex,
   IconButton,
@@ -18,19 +17,18 @@ import {
   HStack,
 } from "@chakra-ui/react";
 import { Field } from "@ark-ui/react";
-
-import { CloseIcon, AddIcon } from "@chakra-ui/icons";
+import { CloseIcon } from "@chakra-ui/icons";
 import { FaMapMarkerAlt, FaSave, FaArrowLeft } from "react-icons/fa";
 import ShopPicker from "./ShopPicker";
 import useAddProduct from "./Hooks/useAddProduct";
 import useCollections from "./Hooks/useCollections";
 import type { GoogleShop, NearbyShop } from "./types/shops";
+import ImageUpload from "./ImageUpload";
 
 interface ProductFormProps {
   onClose: () => void;
 }
 
-// Form validation schema
 const productSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   price: z.number().positive("Price must be greater than 0"),
@@ -41,7 +39,6 @@ const productSchema = z.object({
 type ProductFormValues = z.infer<typeof productSchema>;
 
 const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
-  // React Hook Form setup
   const {
     control,
     handleSubmit,
@@ -57,17 +54,15 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
     },
   });
 
-  // Hooks
   const addProductMutation = useAddProduct();
   const { data: collections = [] } = useCollections();
 
-  // State variables
   const [selectedShop, setSelectedShop] = useState<
     GoogleShop | NearbyShop | null
   >(null);
   const [isShopPickerOpen, setIsShopPickerOpen] = useState(false);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const [uploadedImages, setUploadedImages] = useState<File[]>([]);
+  const [images, setImages] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [userLocation, setUserLocation] = useState<{
     lat: number;
     lng: number;
@@ -77,9 +72,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
     message: string;
   }>({ type: null, message: "" });
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Get user location on component mount
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -100,7 +92,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
     }
   }, []);
 
-  // Show notification helper
   const showNotification = (
     type: "success" | "error" | "warning",
     message: string
@@ -111,48 +102,25 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
     }, 5000);
   };
 
-  // Handle image upload
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files) {
-      const newFiles = Array.from(files);
-
-      // Check file size (max 5MB each)
-      const oversizedFiles = newFiles.filter(
-        (file) => file.size > 5 * 1024 * 1024
-      );
-      if (oversizedFiles.length > 0) {
-        showNotification(
-          "error",
-          "Some images exceed 5MB limit and were skipped"
-        );
-      }
-
-      const validFiles = newFiles.filter(
-        (file) => file.size <= 5 * 1024 * 1024
-      );
-      setUploadedImages((prev) => [...prev, ...validFiles]);
-
-      // Create previews
-      validFiles.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          if (e.target?.result) {
-            setImagePreviews((prev) => [...prev, e.target!.result as string]);
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-    }
+  // Image upload logic
+  const handleFilesAdded = (files: File[]) => {
+    setImages((prev) => [...prev, ...files]);
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (e.target?.result) {
+          setPreviews((prev) => [...prev, e.target!.result as string]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
   };
 
-  // Remove image
-  const removeImage = (index: number) => {
-    setUploadedImages((prev) => prev.filter((_, i) => i !== index));
-    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+  const handleRemove = (index: number) => {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+    setPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Form submission handler
   const onSubmit = async (data: ProductFormValues) => {
     if (!selectedShop || !userLocation) {
       showNotification(
@@ -163,37 +131,33 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
     }
 
     try {
-      // Create FormData for file upload
       const formData = new FormData();
+      formData.set("title", data.title);
+      formData.set("price", data.price.toString());
+      formData.set("collection", data.collection.toString());
+      if (data.description) formData.set("description", data.description);
 
-      // Add form fields
-      formData.append("title", data.title);
-      formData.append("price", data.price.toString());
-      formData.append("collection", data.collection.toString());
-      if (data.description) {
-        formData.append("description", data.description);
-      }
-
-      // Add location data
       const shopLat =
         "lat" in selectedShop ? selectedShop.lat : selectedShop.latitude;
       const shopLng =
         "lng" in selectedShop ? selectedShop.lng : selectedShop.longitude;
 
-      formData.append("latitude", shopLat.toString());
-      formData.append("longitude", shopLng.toString());
-      formData.append("user_latitude", userLocation.lat.toString());
-      formData.append("user_longitude", userLocation.lng.toString());
+      formData.set("shop_latitude", shopLat.toFixed(10));
+      formData.set("shop_longitude", shopLng.toFixed(10));
 
-      // Add shop data
-      if ("place_id" in selectedShop) {
-        formData.append("shop_place_id", selectedShop.place_id);
-      }
-      formData.append("shop_name", selectedShop.name);
-      formData.append("shop_address", selectedShop.address);
+      // formData.set("shop_latitude", shopLat.toString());
+      // formData.set("shop_longitude", shopLng.toString());
+      // formData.set("user_latitude", userLocation.lat.toString());
+      // formData.set("user_longitude", userLocation.lng.toString());
+      formData.set("user_latitude", userLocation.lat.toFixed(10));
+      formData.set("user_longitude", userLocation.lng.toFixed(10));
 
-      // Add images
-      uploadedImages.forEach((image) => {
+      if ("place_id" in selectedShop)
+        formData.set("shop_place_id", selectedShop.place_id);
+      formData.set("shop_name", selectedShop.name);
+      formData.set("shop_address", selectedShop.address);
+
+      images.forEach((image) => {
         formData.append("uploaded_images", image);
       });
 
@@ -201,13 +165,11 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
 
       showNotification("success", "Product created successfully!");
 
-      // Reset form
       reset();
       setSelectedShop(null);
-      setUploadedImages([]);
-      setImagePreviews([]);
+      setImages([]);
+      setPreviews([]);
 
-      // Close form after success
       setTimeout(() => {
         onClose();
       }, 2000);
@@ -223,7 +185,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
 
   return (
     <Box maxW="2xl" mx="auto" p={6}>
-      {/* Header */}
       <HStack mb={6}>
         <IconButton aria-label="Go back" onClick={onClose} variant="ghost">
           <FaArrowLeft />
@@ -231,7 +192,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
         <Heading size="lg">Add New Product</Heading>
       </HStack>
 
-      {/* Notification */}
       {notification.type && (
         <Box
           p={4}
@@ -325,8 +285,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
                 )}
               />
             </Field.Root>
-            // Replace the Collection field section (around line 300-330) with
-            this:
             {/* Collection */}
             <Field.Root>
               <Field.Label>Collection *</Field.Label>
@@ -408,55 +366,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
             {/* Image Upload */}
             <Field.Root>
               <Field.Label>Product Images</Field.Label>
-              <Input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleImageUpload}
-                style={{ display: "none" }}
-                ref={fileInputRef}
+              <ImageUpload
+                images={images}
+                previews={previews}
+                onRemove={handleRemove}
+                onFilesAdded={handleFilesAdded}
               />
-              <Button
-                onClick={() => fileInputRef.current?.click()}
-                variant="outline"
-                w="full"
-              >
-                <AddIcon style={{ marginRight: 6 }} />
-                Add Images (Max 5MB each)
-              </Button>
-
-              {imagePreviews.length > 0 && (
-                <Box mt={4}>
-                  <Text fontSize="sm" color="gray.600" mb={2}>
-                    {imagePreviews.length} image(s) selected
-                  </Text>
-                  <Flex wrap="wrap" gap={2}>
-                    {imagePreviews.map((preview, index) => (
-                      <Box key={index} position="relative">
-                        <Image
-                          src={preview}
-                          alt={`Preview ${index + 1}`}
-                          boxSize="80px"
-                          objectFit="cover"
-                          borderRadius="md"
-                        />
-                        <IconButton
-                          aria-label="Remove image"
-                          size="xs"
-                          position="absolute"
-                          top={-2}
-                          right={-2}
-                          colorScheme="red"
-                          borderRadius="full"
-                          onClick={() => removeImage(index)}
-                        >
-                          <CloseIcon />
-                        </IconButton>
-                      </Box>
-                    ))}
-                  </Flex>
-                </Box>
-              )}
             </Field.Root>
             {/* Location Status */}
             {!userLocation && (

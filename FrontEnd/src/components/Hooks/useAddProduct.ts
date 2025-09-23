@@ -1,15 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import apiClient from "../../services/api-client";
 
-// interface NewProduct{
-//     title: string;
-//     price: number;
-//     collection: string;
-//     latitude?: number;
-//     longitude?: number;
-//     description?: string;
-//     images?: Array<{image: string}>;
-// }
+
 
 const useAddProduct = () => {
     const queryClient = useQueryClient();

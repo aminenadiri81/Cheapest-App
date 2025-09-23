@@ -1,8 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-//import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { Provider } from "./components/ui/provider"; // New v3 provider
+import { Provider } from "./components/ui/provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const queryClient = new QueryClient();

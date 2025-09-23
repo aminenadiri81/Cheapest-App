@@ -21,7 +21,7 @@ import { CloseIcon, SearchIcon } from "@chakra-ui/icons";
 import { FaMapMarkerAlt, FaStore } from "react-icons/fa";
 import { useGoogleNearbyShops } from "./Hooks/useGoogleNearbyShops";
 import type { GoogleShop, NearbyShop } from "./types/shops";
-import { useCustomNearbyShops } from "./Hooks/useCustomNearyShop";
+//import { useCustomNearbyShops } from "./Hooks/useCustomNearyShop";
 
 interface ShopPickerProps {
   isOpen: boolean;
@@ -57,16 +57,16 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
   });
 
   // Fetch custom nearby shops (50m radius)
-  const {
-    data: customShops = [],
-    isLoading: customLoading,
-    error: customError,
-  } = useCustomNearbyShops({
-    lat: userLocation?.lat || null,
-    lng: userLocation?.lng || null,
-    radiusMeters: 50,
-    enabled: isOpen && !!userLocation,
-  });
+  // const {
+  //   data: customShops = [],
+  //   isLoading: customLoading,
+  //   error: customError,
+  // } = useCustomNearbyShops({
+  //   lat: userLocation?.lat || null,
+  //   lng: userLocation?.lng || null,
+  //   radiusMeters: 50,
+  //   enabled: isOpen && !!userLocation,
+  // });
 
   // Get user location when modal opens
   useEffect(() => {
@@ -124,11 +124,11 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
       shop.address.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredCustomShops = customShops.filter(
-    (shop) =>
-      shop.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      shop.address.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // const filteredCustomShops = customShops.filter(
+  //   (shop) =>
+  //     shop.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  //     shop.address.toLowerCase().includes(searchQuery.toLowerCase())
+  // );
 
   const handleShopSelect = (shop: GoogleShop | NearbyShop) => {
     onShopSelect(shop);
@@ -139,7 +139,7 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
     onShopSelect(null);
   };
 
-  const isLoading = googleLoading || customLoading || isGettingLocation;
+  const isLoading = googleLoading || isGettingLocation; //customLoading;
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -289,9 +289,9 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                     <Tabs.Trigger value="google">
                       Google Places ({filteredGoogleShops.length})
                     </Tabs.Trigger>
-                    <Tabs.Trigger value="custom">
+                    {/* <Tabs.Trigger value="custom">
                       Custom Shops ({filteredCustomShops.length})
-                    </Tabs.Trigger>
+                    </Tabs.Trigger> */}
                   </Tabs.List>
 
                   <Tabs.Content value="google">
@@ -378,7 +378,7 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                       maxH="400px"
                       overflowY="auto"
                     >
-                      {customError && (
+                      {/* {customError && (
                         <Alert status="error" borderRadius="md">
                           <Icon
                             as={WarningIcon}
@@ -390,9 +390,9 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                             Error loading custom shops. Please try again.
                           </AlertDescription>
                         </Alert>
-                      )}
+                      )} */}
 
-                      {filteredCustomShops.length === 0 && !customError && (
+                      {/* {filteredCustomShops.length === 0 && !customError && (
                         <Box p={8} textAlign="center">
                           <Text color="gray.500">
                             {searchQuery
@@ -439,7 +439,7 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                             </Box>
                           </Flex>
                         </Box>
-                      ))}
+                      ))} */}
                     </VStack>
                   </Tabs.Content>
                 </Tabs.Root>

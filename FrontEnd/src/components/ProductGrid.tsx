@@ -1,10 +1,9 @@
-import { SimpleGrid } from "@chakra-ui/react";
+import { SimpleGrid, Box } from "@chakra-ui/react";
 import ProductCard from "./ProductCard";
 import ProductCardSkeleton from "./ProductCardSkeleton";
 import ProductCardCointainer from "./ProductCardCointainer";
 import useProducts from "./Hooks/useProducts";
 import { useState, useEffect } from "react";
-import { Box } from "@chakra-ui/react";
 
 interface Props {
   selectedCollection: number | null;
@@ -39,20 +38,20 @@ function ProductGrid({ selectedCollection }: Props) {
       <SimpleGrid
         columns={{ base: 1, md: 2, lg: 3 }}
         gap={{ base: 4, md: 6, lg: 8 }}
-        w={"100%"}
+        w="100%"
         p={6}
       >
-        {isLoading &&
-          skeletons.map((skeleton) => (
-            <ProductCardCointainer key={skeleton}>
-              <ProductCardSkeleton />
-            </ProductCardCointainer>
-          ))}
-        {data?.results?.map((product) => (
-          <ProductCardCointainer key={product.id}>
-            <ProductCard product={product} />
-          </ProductCardCointainer>
-        ))}
+        {isLoading
+          ? skeletons.map((skeleton) => (
+              <ProductCardCointainer key={skeleton}>
+                <ProductCardSkeleton />
+              </ProductCardCointainer>
+            ))
+          : data?.results?.map((product) => (
+              <ProductCardCointainer key={product.id}>
+                <ProductCard product={product} />
+              </ProductCardCointainer>
+            ))}
       </SimpleGrid>
       <Box mt={4}>
         <button
