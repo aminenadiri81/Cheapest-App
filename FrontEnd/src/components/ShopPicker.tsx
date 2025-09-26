@@ -21,7 +21,6 @@ import { CloseIcon, SearchIcon } from "@chakra-ui/icons";
 import { FaMapMarkerAlt, FaStore } from "react-icons/fa";
 import { useGoogleNearbyShops } from "./Hooks/useGoogleNearbyShops";
 import type { GoogleShop, NearbyShop } from "./types/shops";
-//import { useCustomNearbyShops } from "./Hooks/useCustomNearyShop";
 
 interface ShopPickerProps {
   isOpen: boolean;
@@ -44,7 +43,7 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
 
-  // Fetch Google nearby shops (50m radius)
+  // Fetch nearby shops (50m radius)
   const {
     data: googleShops = [],
     isLoading: googleLoading,
@@ -56,24 +55,25 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
     enabled: isOpen && !!userLocation,
   });
 
-  // Fetch custom nearby shops (50m radius)
-  // const {
-  //   data: customShops = [],
-  //   isLoading: customLoading,
-  //   error: customError,
-  // } = useCustomNearbyShops({
-  //   lat: userLocation?.lat || null,
-  //   lng: userLocation?.lng || null,
-  //   radiusMeters: 50,
-  //   enabled: isOpen && !!userLocation,
-  // });
-
-  // Get user location when modal opens
   useEffect(() => {
     if (isOpen && !userLocation) {
       requestLocation();
     }
   }, [isOpen, userLocation]);
+
+  // Prevent body scrolling when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    
+    // Cleanup on unmount
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
 
   const requestLocation = () => {
     setIsGettingLocation(true);
@@ -124,12 +124,6 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
       shop.address.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // const filteredCustomShops = customShops.filter(
-  //   (shop) =>
-  //     shop.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-  //     shop.address.toLowerCase().includes(searchQuery.toLowerCase())
-  // );
-
   const handleShopSelect = (shop: GoogleShop | NearbyShop) => {
     onShopSelect(shop);
     onClose();
@@ -139,16 +133,44 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
     onShopSelect(null);
   };
 
-  const isLoading = googleLoading || isGettingLocation; //customLoading;
+  const isLoading = googleLoading || isGettingLocation;
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Backdrop />
-      <Dialog.Positioner>
+      <Dialog.Backdrop 
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: "rgba(0, 0, 0, 0.5)",
+          zIndex: 999,
+        }}
+      />
+      <Dialog.Positioner 
+        style={{
+          position: "fixed",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          zIndex: 1000,
+        }}
+      >
+        {/* Responsive and scrollable modal */}
         <Dialog.Content
-          style={{ overflow: "auto", maxHeight: "90vh", width: "72rem" }}
+          style={{
+            maxHeight: "80vh",
+            width: "100%",
+            maxWidth: "600px",
+            minWidth: "320px",
+            borderRadius: "8px",
+            boxShadow: "0 10px 25px rgba(0, 0, 0, 0.2)",
+            backgroundColor: "white",
+            padding: "0",
+          }}
         >
-          <Dialog.Title>
+          <Dialog.Title style={{ padding: "16px 20px 8px 20px", borderBottom: "1px solid #e2e8f0" }}>
             <Flex align="center" gap={2}>
               <FaMapMarkerAlt />
               Choose Shop (50m radius)
@@ -165,8 +187,8 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
           >
             <CloseIcon />
           </Button>
-          <Box as="section" mt={4}>
-            <VStack gap={4} align="stretch">
+          <Box as="section" style={{ padding: "0 20px" }}>
+            <VStack gap={4} align="stretch" style={{ padding: "16px 0" }}>
               {/* Current Selection */}
               {selectedShop && (
                 <Box
@@ -200,7 +222,6 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
 
               {/* Location Status */}
               {!userLocation && !isGettingLocation && (
-                // ...inside your Alert.Root
                 <Alert status="warning" borderRadius="md">
                   <Icon
                     as={WarningIcon}
@@ -268,13 +289,14 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                   </Box>
                   {searchQuery && (
                     <Button
-                      aria-label="Close"
+                      aria-label="Clear search"
                       position="absolute"
-                      top={4}
-                      right={4}
+                      top="50%"
+                      right={2}
+                      transform="translateY(-50%)"
                       size="sm"
                       variant="ghost"
-                      onClick={onClose}
+                      onClick={() => setSearchQuery("")}
                     >
                       <CloseIcon />
                     </Button>
@@ -289,17 +311,31 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                     <Tabs.Trigger value="google">
                       Google Places ({filteredGoogleShops.length})
                     </Tabs.Trigger>
-                    {/* <Tabs.Trigger value="custom">
-                      Custom Shops ({filteredCustomShops.length})
-                    </Tabs.Trigger> */}
                   </Tabs.List>
 
                   <Tabs.Content value="google">
+                    {/* Scrollable shop list */}
                     <VStack
                       gap={3}
                       align="stretch"
-                      maxH="400px"
+                      maxH="300px"
                       overflowY="auto"
+                      css={{
+                        "&::-webkit-scrollbar": {
+                          width: "6px",
+                        },
+                        "&::-webkit-scrollbar-track": {
+                          background: "#f1f1f1",
+                          borderRadius: "3px",
+                        },
+                        "&::-webkit-scrollbar-thumb": {
+                          background: "#c1c1c1",
+                          borderRadius: "3px",
+                        },
+                        "&::-webkit-scrollbar-thumb:hover": {
+                          background: "#a8a8a8",
+                        },
+                      }}
                     >
                       {googleError && (
                         <Alert status="error" borderRadius="md">
@@ -330,7 +366,12 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                           key={shop.place_id}
                           cursor="pointer"
                           onClick={() => handleShopSelect(shop)}
-                          _hover={{ bg: "gray.50" }}
+                          _hover={{ 
+                            bg: "gray.50",
+                            transform: "translateY(-1px)",
+                            boxShadow: "sm"
+                          }}
+                          transition="all 0.2s"
                           borderWidth="1px"
                           borderColor={
                             selectedShop &&
@@ -338,6 +379,13 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                             selectedShop.place_id === shop.place_id
                               ? "blue.300"
                               : "gray.200"
+                          }
+                          bg={
+                            selectedShop &&
+                            "place_id" in selectedShop &&
+                            selectedShop.place_id === shop.place_id
+                              ? "blue.50"
+                              : "white"
                           }
                           borderRadius="md"
                           p={4}
@@ -370,83 +418,11 @@ const ShopPicker: React.FC<ShopPickerProps> = ({
                       ))}
                     </VStack>
                   </Tabs.Content>
-
-                  <Tabs.Content value="custom">
-                    <VStack
-                      gap={3}
-                      align="stretch"
-                      maxH="400px"
-                      overflowY="auto"
-                    >
-                      {/* {customError && (
-                        <Alert status="error" borderRadius="md">
-                          <Icon
-                            as={WarningIcon}
-                            boxSize={5}
-                            mr={2}
-                            color="red.400"
-                          />
-                          <AlertDescription>
-                            Error loading custom shops. Please try again.
-                          </AlertDescription>
-                        </Alert>
-                      )} */}
-
-                      {/* {filteredCustomShops.length === 0 && !customError && (
-                        <Box p={8} textAlign="center">
-                          <Text color="gray.500">
-                            {searchQuery
-                              ? `No custom shops found matching "${searchQuery}"`
-                              : "No custom shops found within 50 meters."}
-                          </Text>
-                        </Box>
-                      )}
-
-                      {filteredCustomShops.map((shop) => (
-                        <Box
-                          key={shop.id}
-                          cursor="pointer"
-                          onClick={() => handleShopSelect(shop)}
-                          _hover={{ bg: "gray.50" }}
-                          borderWidth="1px"
-                          borderColor={
-                            selectedShop &&
-                            "id" in selectedShop &&
-                            selectedShop.id === shop.id
-                              ? "blue.300"
-                              : "gray.200"
-                          }
-                          borderRadius="md"
-                          p={4}
-                        >
-                          <Flex justify="space-between" align="start">
-                            <Box flex="1">
-                              <HStack mb={1}>
-                                <FaStore color="blue" />
-                                <Text fontWeight="semibold">{shop.name}</Text>
-                              </HStack>
-                              <Text fontSize="sm" color="gray.600" mb={2}>
-                                {shop.address}
-                              </Text>
-                              <HStack>
-                                <Badge colorScheme="purple">Custom Shop</Badge>
-                                {shop.distance && (
-                                  <Badge colorScheme="blue">
-                                    {shop.distance}m away
-                                  </Badge>
-                                )}
-                              </HStack>
-                            </Box>
-                          </Flex>
-                        </Box>
-                      ))} */}
-                    </VStack>
-                  </Tabs.Content>
                 </Tabs.Root>
               )}
             </VStack>
           </Box>
-          <Flex justify="flex-end" mt={6}>
+          <Flex justify="flex-end" style={{ padding: "16px 20px", borderTop: "1px solid #e2e8f0" }}>
             <Button onClick={onClose}>Close</Button>
           </Flex>
         </Dialog.Content>

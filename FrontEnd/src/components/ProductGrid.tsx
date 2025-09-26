@@ -1,8 +1,10 @@
-import { SimpleGrid, Box } from "@chakra-ui/react";
+import { SimpleGrid, Box, Center, Button } from "@chakra-ui/react";
 import ProductCard from "./ProductCard";
 import ProductCardSkeleton from "./ProductCardSkeleton";
 import ProductCardCointainer from "./ProductCardCointainer";
+import ProductDetails from "./ProductDetails";
 import useProducts from "./Hooks/useProducts";
+import useProduct from "./Hooks/useProduct";
 import { useState, useEffect } from "react";
 
 interface Props {
@@ -12,11 +14,18 @@ interface Props {
 function ProductGrid({ selectedCollection }: Props) {
   const pageSize = 12;
   const [page, setPage] = useState(1);
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(
+    null
+  );
+
   const { data, error, isLoading } = useProducts({
     page,
     pageSize,
     selectedCollection,
   });
+
+  const { data: productDetails, isLoading: isDetailsLoading } =
+    useProduct(selectedProductId);
 
   useEffect(() => {
     if (!isLoading) {
@@ -26,6 +35,22 @@ function ProductGrid({ selectedCollection }: Props) {
 
   if (error) return <p>Error: {error.message}</p>;
   const skeletons = Array.from({ length: pageSize }, (_, i) => i + 1);
+
+  if (selectedProductId) {
+    return (
+      <Center minH="80vh" w="100%">
+        <Box w={{ base: "100%", md: "600px" }}>
+          <Button mb={4} onClick={() => setSelectedProductId(null)}>
+            Back to products
+          </Button>
+          <ProductDetails
+            product={productDetails}
+            isLoading={isDetailsLoading}
+          />
+        </Box>
+      </Center>
+    );
+  }
 
   return (
     <Box
@@ -49,7 +74,10 @@ function ProductGrid({ selectedCollection }: Props) {
             ))
           : data?.results?.map((product) => (
               <ProductCardCointainer key={product.id}>
-                <ProductCard product={product} />
+                <ProductCard
+                  product={product}
+                  onTitleClick={setSelectedProductId}
+                />
               </ProductCardCointainer>
             ))}
       </SimpleGrid>

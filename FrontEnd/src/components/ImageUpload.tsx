@@ -53,29 +53,43 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
           <Text fontSize="sm" color="gray.600" mb={2}>
             {images.length} image(s) selected
           </Text>
-          <Box display="flex" gap={2} flexWrap="wrap">
-            {images.map((file, index) => (
-              <Box key={file.name + index} position="relative">
-                <Image
-                  src={previews[index]}
-                  alt={`Preview ${index + 1}`}
-                  boxSize="80px"
-                  objectFit="cover"
-                  borderRadius="md"
-                />
-                <IconButton
-                  aria-label="Remove image"
-                  size="xs"
-                  position="absolute"
-                  top={-2}
-                  right={-2}
-                  colorScheme="red"
-                  borderRadius="full"
-                  onClick={() => onRemove(index)}
-                  icon={<CloseIcon />}
-                />
-              </Box>
-            ))}
+          <Box 
+            maxH="150px" 
+            overflowY="auto"
+            border="1px solid"
+            borderColor="gray.200"
+            borderRadius="md"
+            p={2}
+          >
+            <Box 
+              display="grid" 
+              gridTemplateColumns="repeat(auto-fill, 84px)" 
+              gap={2}
+              justifyContent="start"
+            >
+              {images.map((file, index) => (
+                <Box key={file.name + index} position="relative">
+                  <Image
+                    src={previews[index]}
+                    alt={`Preview ${index + 1}`}
+                    boxSize="80px"
+                    objectFit="cover"
+                    borderRadius="md"
+                  />
+                  <IconButton
+                    aria-label="Remove image"
+                    size="xs"
+                    position="absolute"
+                    top={-2}
+                    right={-2}
+                    colorScheme="red"
+                    borderRadius="full"
+                    onClick={() => onRemove(index)}
+                    icon={<CloseIcon />}
+                  />
+                </Box>
+              ))}
+            </Box>
           </Box>
         </Box>
       )}

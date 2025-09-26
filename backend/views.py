@@ -1,18 +1,13 @@
-from django.conf import settings
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-import googlemaps
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.filters import SearchFilter, OrderingFilter
-from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status, permissions
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, IsAdminUser, IsAuthenticatedOrReadOnly, AllowAny
 from rest_framework.decorators import action
 import logging
-
-from core import serializer
 
 from .models import Product, Collection, Comment, ProductImage, Shop
 from .serializers import ProductSerializer, CollectionSerializer, CommentSerializer, ProductImageSerializer, ShopSerializer
@@ -20,22 +15,6 @@ from .filter import ProductFilter
 from .permissions import IsAdminOrReadOnly
 from .pagination import DefaultPagination
 from .google_places import GooglePlacesService
-
-logger = logging.getLogger(__name__)
-
-# Shop ViewSet for nearby shop picker
-import logging
-from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.decorators import action
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter
-
-from .models import Shop
-from .serializers import ShopSerializer
-#from .services import GooglePlacesService
 
 logger = logging.getLogger(__name__)
 

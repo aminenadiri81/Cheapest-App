@@ -78,6 +78,11 @@ class Product(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     description = models.TextField(blank=True, null=True)
     shop = models.ForeignKey(Shop, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
+    shop_place_id = models.CharField(max_length=100, blank=True, null=True)
+    shop_name = models.CharField(max_length=255, blank=True, null=True)
+    shop_address = models.CharField(max_length=255, blank=True, null=True)
+    shop_latitude = models.DecimalField(max_digits=20, decimal_places=10, blank=True, null=True)
+    shop_longitude = models.DecimalField(max_digits=20, decimal_places=10, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
@@ -119,35 +124,6 @@ class Product(models.Model):
         return True, "Valid"
     
 
-    def create(self, validated_data):
-        uploaded_images = validated_data.pop('uploaded_images', [])
-        shop_id = validated_data.pop('shop_id', None)
-        
-        # Remove serializer-only fields (not in Product model)
-        validated_data.pop('shop_place_id', None)
-        validated_data.pop('shop_name', None)
-        validated_data.pop('shop_address', None)
-        validated_data.pop('shop_latitude', None)
-        validated_data.pop('shop_longitude', None)
-        # (user_latitude, user_longitude, latitude, longitude are OK! They are model fields)
-
-        # Handle shop assignment
-        if shop_id:
-            try:
-                shop = Shop.objects.get(id=shop_id, is_active=True)
-                validated_data['shop'] = shop
-                # Optionally override product lat/lng with shop's
-                validated_data['latitude'] = shop.latitude
-                validated_data['longitude'] = shop.longitude
-            except Shop.DoesNotExist:
-                raise  ValidationError("Your error message")
-        
-        product = Product.objects.create(**validated_data)
-        
-        for image in uploaded_images:
-            ProductImage.objects.create(product=product, image=image)
-        
-        return product        
 
 
 class ProductImage(models.Model):

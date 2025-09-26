@@ -12,6 +12,7 @@ const NavBar = ({ onAddProductClick }: NavBarProps) => {
       <Image src={Cheapest} height="50px" width="auto" alt="Logo" />
       <Text>Nav Bar</Text>
       <Spacer />
+
       <Button colorScheme="blue" size="sm" onClick={onAddProductClick}>
         Add Product
       </Button>

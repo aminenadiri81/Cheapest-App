@@ -144,11 +144,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
 
       formData.set("shop_latitude", shopLat.toFixed(10));
       formData.set("shop_longitude", shopLng.toFixed(10));
-
-      // formData.set("shop_latitude", shopLat.toString());
-      // formData.set("shop_longitude", shopLng.toString());
-      // formData.set("user_latitude", userLocation.lat.toString());
-      // formData.set("user_longitude", userLocation.lng.toString());
       formData.set("user_latitude", userLocation.lat.toFixed(10));
       formData.set("user_longitude", userLocation.lng.toFixed(10));
 
@@ -184,239 +179,283 @@ const ProductForm: React.FC<ProductFormProps> = ({ onClose }) => {
   };
 
   return (
-    <Box maxW="2xl" mx="auto" p={6}>
-      <HStack mb={6}>
-        <IconButton aria-label="Go back" onClick={onClose} variant="ghost">
-          <FaArrowLeft />
-        </IconButton>
-        <Heading size="lg">Add New Product</Heading>
-      </HStack>
-
-      {notification.type && (
-        <Box
-          p={4}
-          bg={
-            notification.type === "success"
-              ? "green.50"
-              : notification.type === "error"
-              ? "red.50"
-              : "yellow.50"
-          }
-          borderLeftWidth="4px"
-          borderLeftColor={
-            notification.type === "success"
-              ? "green.500"
-              : notification.type === "error"
-              ? "red.500"
-              : "yellow.500"
-          }
-          borderRadius="md"
-          mb={6}
-        >
-          <Flex justify="space-between" align="center">
-            <Text fontWeight="medium">{notification.message}</Text>
-            <IconButton
-              aria-label="Close notification"
-              size="sm"
-              variant="ghost"
-              onClick={() => setNotification({ type: null, message: "" })}
-            >
-              <CloseIcon />
+    // Main scrollable container
+    <Box
+      h="100vh"
+      overflowY="auto"
+      bg="gray.50"
+      css={{
+        "&::-webkit-scrollbar": {
+          width: "8px",
+        },
+        "&::-webkit-scrollbar-track": {
+          width: "10px",
+        },
+        "&::-webkit-scrollbar-thumb": {
+          background: "#CBD5E0",
+          borderRadius: "24px",
+        },
+      }}
+    >
+      <Box maxW="2xl" mx="auto" p={6} pb={10}>
+        {/* Fixed header */}
+        <Box position="sticky" top={0} bg="gray.50" zIndex={10} pb={4} mb={2}>
+          <HStack>
+            <IconButton aria-label="Go back" onClick={onClose} variant="ghost">
+              <FaArrowLeft />
             </IconButton>
-          </Flex>
+            <Heading size="lg">Add New Product</Heading>
+          </HStack>
         </Box>
-      )}
 
-      <Card p={6}>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <VStack gap={6} align="stretch">
-            {/* Product Title */}
-            <Field.Root>
-              <Field.Label>Product Title *</Field.Label>
-              <Controller
-                name="title"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    placeholder="Enter product title"
-                    {...field}
-                    borderColor={errors.title ? "red.300" : "gray.200"}
-                  />
+        {/* Notification */}
+        {notification.type && (
+          <Box
+            p={4}
+            bg={
+              notification.type === "success"
+                ? "green.50"
+                : notification.type === "error"
+                ? "red.50"
+                : "yellow.50"
+            }
+            borderLeftWidth="4px"
+            borderLeftColor={
+              notification.type === "success"
+                ? "green.500"
+                : notification.type === "error"
+                ? "red.500"
+                : "yellow.500"
+            }
+            borderRadius="md"
+            mb={6}
+          >
+            <Flex justify="space-between" align="center">
+              <Text fontWeight="medium">{notification.message}</Text>
+              <IconButton
+                aria-label="Close notification"
+                size="sm"
+                variant="ghost"
+                onClick={() => setNotification({ type: null, message: "" })}
+              >
+                <CloseIcon />
+              </IconButton>
+            </Flex>
+          </Box>
+        )}
+
+        {/* Form Card */}
+        <Card p={6}>
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <VStack gap={6} align="stretch">
+              {/* Product Title */}
+              <Field.Root>
+                <Field.Label>Product Title *</Field.Label>
+                <Controller
+                  name="title"
+                  control={control}
+                  render={({ field }) => (
+                    <Input
+                      placeholder="Enter product title"
+                      {...field}
+                      borderColor={errors.title ? "red.300" : "gray.200"}
+                    />
+                  )}
+                />
+                {errors.title && (
+                  <Field.ErrorText>{errors.title.message}</Field.ErrorText>
                 )}
-              />
-              {errors.title && (
-                <Field.ErrorText>{errors.title.message}</Field.ErrorText>
-              )}
-            </Field.Root>
-            {/* Price */}
-            <Field.Root>
-              <Field.Label>Price (€) *</Field.Label>
-              <Controller
-                name="price"
-                control={control}
-                render={({ field: { onChange, value, ...rest } }) => (
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="Enter price"
-                    value={value || ""}
-                    onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
-                    borderColor={errors.price ? "red.300" : "gray.200"}
-                    {...rest}
-                  />
+              </Field.Root>
+
+              {/* Price */}
+              <Field.Root>
+                <Field.Label>Price (€) *</Field.Label>
+                <Controller
+                  name="price"
+                  control={control}
+                  render={({ field: { onChange, value, ...rest } }) => (
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="Enter price"
+                      value={value || ""}
+                      onChange={(e) =>
+                        onChange(parseFloat(e.target.value) || 0)
+                      }
+                      borderColor={errors.price ? "red.300" : "gray.200"}
+                      {...rest}
+                    />
+                  )}
+                />
+                {errors.price && (
+                  <Field.ErrorText>{errors.price.message}</Field.ErrorText>
                 )}
-              />
-              {errors.price && (
-                <Field.ErrorText>{errors.price.message}</Field.ErrorText>
-              )}
-            </Field.Root>
-            {/* Description */}
-            <Field.Root>
-              <Field.Label>Description</Field.Label>
-              <Controller
-                name="description"
-                control={control}
-                render={({ field }) => (
-                  <Textarea
-                    placeholder="Enter product description (optional)"
-                    rows={3}
-                    {...field}
-                  />
+              </Field.Root>
+
+              {/* Description */}
+              <Field.Root>
+                <Field.Label>Description</Field.Label>
+                <Controller
+                  name="description"
+                  control={control}
+                  render={({ field }) => (
+                    <Textarea
+                      placeholder="Enter product description (optional)"
+                      rows={3}
+                      resize="vertical"
+                      {...field}
+                    />
+                  )}
+                />
+              </Field.Root>
+
+              {/* Collection */}
+              <Field.Root>
+                <Field.Label>Collection *</Field.Label>
+                <Controller
+                  name="collection"
+                  control={control}
+                  render={({ field: { onChange, value, ...rest } }) => (
+                    <select
+                      style={{
+                        width: "100%",
+                        padding: "8px",
+                        borderRadius: "6px",
+                        borderWidth: "1px",
+                        borderColor: errors.collection ? "#FC8181" : "#E2E8F0",
+                        borderStyle: "solid",
+                        fontSize: "16px",
+                        backgroundColor: "white",
+                      }}
+                      value={value || ""}
+                      onChange={(e) => onChange(parseInt(e.target.value) || 0)}
+                      {...rest}
+                    >
+                      <option value="">Select a collection</option>
+                      {collections.map((collection: any) => (
+                        <option key={collection.id} value={collection.id}>
+                          {collection.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                />
+                {errors.collection && (
+                  <Field.ErrorText>{errors.collection.message}</Field.ErrorText>
                 )}
-              />
-            </Field.Root>
-            {/* Collection */}
-            <Field.Root>
-              <Field.Label>Collection *</Field.Label>
-              <Controller
-                name="collection"
-                control={control}
-                render={({ field: { onChange, value, ...rest } }) => (
-                  <select
-                    style={{
-                      width: "100%",
-                      padding: "8px",
-                      borderRadius: "6px",
-                      borderWidth: "1px",
-                      borderColor: errors.collection ? "#FC8181" : "#E2E8F0",
-                      borderStyle: "solid",
-                      fontSize: "16px",
-                      backgroundColor: "white",
-                    }}
-                    value={value || ""}
-                    onChange={(e) => onChange(parseInt(e.target.value) || 0)}
-                    {...rest}
+              </Field.Root>
+
+              {/* Shop Selection */}
+              <Field.Root>
+                <Field.Label>Shop Location * (50m radius)</Field.Label>
+                {selectedShop ? (
+                  <Box
+                    border="1px"
+                    borderColor="gray.200"
+                    borderRadius="md"
+                    p={4}
                   >
-                    <option value="">Select a collection</option>
-                    {collections.map((collection: any) => (
-                      <option key={collection.id} value={collection.id}>
-                        {collection.title}
-                      </option>
-                    ))}
-                  </select>
+                    <Flex justify="space-between" align="start">
+                      <Box>
+                        <Text fontWeight="semibold">{selectedShop.name}</Text>
+                        <Text fontSize="sm" color="gray.600">
+                          {selectedShop.address}
+                        </Text>
+                        {"rating" in selectedShop && selectedShop.rating && (
+                          <Badge colorScheme="green" mt={1}>
+                            ⭐ {selectedShop.rating}
+                          </Badge>
+                        )}
+                      </Box>
+                      <IconButton
+                        aria-label="Remove shop"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSelectedShop(null)}
+                      >
+                        <CloseIcon />
+                      </IconButton>
+                    </Flex>
+                  </Box>
+                ) : (
+                  <Button
+                    onClick={() => setIsShopPickerOpen(true)}
+                    variant="outline"
+                    w="full"
+                  >
+                    <FaMapMarkerAlt style={{ marginRight: 6 }} />
+                    Find Nearby Shops (50m radius)
+                  </Button>
                 )}
-              />
-              {errors.collection && (
-                <Field.ErrorText>{errors.collection.message}</Field.ErrorText>
-              )}
-            </Field.Root>
-            {/* Shop Selection */}
-            <Field.Root>
-              <Field.Label>Shop Location * (50m radius)</Field.Label>
-              {selectedShop ? (
+              </Field.Root>
+
+              {/* Image Upload */}
+              <Field.Root>
+                <Field.Label>Product Images</Field.Label>
+                <ImageUpload
+                  images={images}
+                  previews={previews}
+                  onRemove={handleRemove}
+                  onFilesAdded={handleFilesAdded}
+                />
+              </Field.Root>
+
+              {/* Location Status */}
+              {!userLocation && (
                 <Box
+                  bg="orange.50"
                   border="1px"
-                  borderColor="gray.200"
+                  borderColor="orange.200"
                   borderRadius="md"
                   p={4}
                 >
-                  <Flex justify="space-between" align="start">
-                    <Box>
-                      <Text fontWeight="semibold">{selectedShop.name}</Text>
-                      <Text fontSize="sm" color="gray.600">
-                        {selectedShop.address}
-                      </Text>
-                      {"rating" in selectedShop && selectedShop.rating && (
-                        <Badge colorScheme="green" mt={1}>
-                          ⭐ {selectedShop.rating}
-                        </Badge>
-                      )}
-                    </Box>
-                    <IconButton
-                      aria-label="Remove shop"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setSelectedShop(null)}
-                    >
-                      <CloseIcon />
-                    </IconButton>
-                  </Flex>
+                  <Text fontWeight="medium" color="orange.800">
+                    ⚠️ Location Required!
+                  </Text>
+                  <Text fontSize="sm" color="orange.700">
+                    Please enable location services to add products.
+                  </Text>
                 </Box>
-              ) : (
-                <Button
-                  onClick={() => setIsShopPickerOpen(true)}
-                  variant="outline"
-                  w="full"
-                >
-                  <FaMapMarkerAlt style={{ marginRight: 6 }} />
-                  Find Nearby Shops (50m radius)
-                </Button>
               )}
-            </Field.Root>
-            {/* Image Upload */}
-            <Field.Root>
-              <Field.Label>Product Images</Field.Label>
-              <ImageUpload
-                images={images}
-                previews={previews}
-                onRemove={handleRemove}
-                onFilesAdded={handleFilesAdded}
-              />
-            </Field.Root>
-            {/* Location Status */}
-            {!userLocation && (
-              <Box
-                bg="orange.50"
-                border="1px"
-                borderColor="orange.200"
-                borderRadius="md"
-                p={4}
-              >
-                <Text fontWeight="medium" color="orange.800">
-                  ⚠️ Location Required!
-                </Text>
-                <Text fontSize="sm" color="orange.700">
-                  Please enable location services to add products.
-                </Text>
-              </Box>
-            )}
-            {/* Submit Button */}
-            <Button
-              type="submit"
-              colorScheme="blue"
-              size="lg"
-              w="full"
-              isLoading={isSubmitting || addProductMutation.isPending}
-              loadingText="Creating Product..."
-              disabled={!selectedShop || !userLocation}
-            >
-              <FaSave style={{ marginRight: 6 }} />
-              Create Product
-            </Button>
-          </VStack>
-        </form>
-      </Card>
 
-      {/* Shop Picker Modal */}
-      <ShopPicker
-        isOpen={isShopPickerOpen}
-        onClose={() => setIsShopPickerOpen(false)}
-        onShopSelect={(shop) => {
-          setSelectedShop(shop);
-          setIsShopPickerOpen(false);
-        }}
-        selectedShop={selectedShop}
-      />
+              {/* Submit Button - Sticky at bottom */}
+              <Box
+                position="sticky"
+                bottom={0}
+                bg="white"
+                pt={4}
+                mt={6}
+                borderTop="1px solid"
+                borderColor="gray.100"
+              >
+                <Button
+                  type="submit"
+                  colorScheme="blue"
+                  size="lg"
+                  w="full"
+                  isLoading={isSubmitting || addProductMutation.isPending}
+                  loadingText="Creating Product..."
+                  disabled={!selectedShop || !userLocation}
+                >
+                  <FaSave style={{ marginRight: 6 }} />
+                  Create Product
+                </Button>
+              </Box>
+            </VStack>
+          </form>
+        </Card>
+
+        {/* Shop Picker Modal */}
+        <ShopPicker
+          isOpen={isShopPickerOpen}
+          onClose={() => setIsShopPickerOpen(false)}
+          onShopSelect={(shop) => {
+            setSelectedShop(shop);
+            setIsShopPickerOpen(false);
+          }}
+          selectedShop={selectedShop}
+        />
+      </Box>
     </Box>
   );
 };

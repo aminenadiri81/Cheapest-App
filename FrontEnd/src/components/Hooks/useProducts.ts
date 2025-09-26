@@ -10,6 +10,12 @@ export interface FetchProducts {
   longitude: number;
   description?: string;
   images: Array<{ image: string }>;
+  shop_name: string;
+  shop_address: string;
+  localisation?: string;
+  created_at: string;
+  user_latitude: number;
+  user_longitude: number;
 }
 
 export interface PaginatedProducts {
