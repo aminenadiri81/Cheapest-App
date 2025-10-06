@@ -48,9 +48,9 @@ class ProductSerializer(serializers.ModelSerializer):
     shop = ShopSerializer(read_only=True)
     shop_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
     
-    # User location for 20m validation
-    user_latitude = serializers.DecimalField(max_digits=20, decimal_places=10, write_only=True)
-    user_longitude = serializers.DecimalField(max_digits=20, decimal_places=10, write_only=True)
+    # User location for validation - FIXED: These should be read_only=True for API responses
+    user_latitude = serializers.DecimalField(max_digits=20, decimal_places=10)
+    user_longitude = serializers.DecimalField(max_digits=20, decimal_places=10)
     
     # For storing Google Places data when no shop is selected
     shop_place_id = serializers.CharField(required=False, allow_null=True, allow_blank=True)
@@ -58,8 +58,6 @@ class ProductSerializer(serializers.ModelSerializer):
     shop_address = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     shop_latitude = serializers.DecimalField(max_digits=20, decimal_places=10, required=False, allow_null=True)
     shop_longitude = serializers.DecimalField(max_digits=20, decimal_places=10, required=False, allow_null=True)
-    
-    
     
     # Keep your existing image upload field
     uploaded_images = serializers.ListField(
@@ -74,8 +72,6 @@ class ProductSerializer(serializers.ModelSerializer):
                  'shop', 'shop_id', 'shop_place_id', 'shop_name', 'shop_address',
                  'shop_latitude', 'shop_longitude', 'description', 'created_at', 
                  'comments', 'images', 'uploaded_images', 'user_latitude', 'user_longitude']
-        
-                
     
     def validate(self, data):
         """Validate that shop is within 20 meters of user location"""
@@ -98,44 +94,75 @@ class ProductSerializer(serializers.ModelSerializer):
         return data
     
     def create(self, validated_data):
+        # DEBUG: Print received data
+        print("🔍 DEBUG - Received validated_data:")
+        print(f"shop_name: {validated_data.get('shop_name')}")
+        print(f"shop_address: {validated_data.get('shop_address')}")
+        print(f"shop_place_id: {validated_data.get('shop_place_id')}")
+        print(f"shop_latitude: {validated_data.get('shop_latitude')}")
+        print(f"shop_longitude: {validated_data.get('shop_longitude')}")
+        print(f"user_latitude: {validated_data.get('user_latitude')}")
+        print(f"user_longitude: {validated_data.get('user_longitude')}")
+        
         uploaded_images = validated_data.pop('uploaded_images', [])
         shop_id = validated_data.pop('shop_id', None)
         
-        # Remove these from validated_data as they're not model fields
-        shop_latitude = validated_data.pop('shop_latitude', None)
-        shop_longitude = validated_data.pop('shop_longitude', None)
-        user_latitude = validated_data.pop('user_latitude', None)
-        user_longitude = validated_data.pop('user_longitude', None)
-        validated_data.pop('shop_place_id', None)
-        validated_data.pop('shop_name', None)
-        validated_data.pop('shop_address', None)
+        # Get user location - but don't remove it if you want to store it
+        user_latitude = validated_data.get('user_latitude')
+        user_longitude = validated_data.get('user_longitude')
+        
+        # ✅ PERFECT: You're NOT popping shop data anymore!
+        shop_latitude = validated_data.get('shop_latitude')
+        shop_longitude = validated_data.get('shop_longitude')
         
         # Handle shop assignment
         if shop_id:
             try:
                 shop = Shop.objects.get(id=shop_id, is_active=True)
                 validated_data['shop'] = shop
+                # Set product location to shop location
                 validated_data['latitude'] = shop.latitude
                 validated_data['longitude'] = shop.longitude
+                
+                # Also save shop info from the shop object
+                validated_data['shop_name'] = shop.name
+                validated_data['shop_address'] = shop.address
+                validated_data['shop_place_id'] = shop.place_id
+                validated_data['shop_latitude'] = shop.latitude
+                validated_data['shop_longitude'] = shop.longitude
+                
             except Shop.DoesNotExist:
                 raise serializers.ValidationError({'shop_id': 'Invalid shop ID'})
         elif shop_latitude and shop_longitude:
-            # Use coordinates from frontend when no shop_id
+            # Use coordinates from frontend when no shop_id (Google Places)
             validated_data['latitude'] = shop_latitude
             validated_data['longitude'] = shop_longitude
-        
-        # Set the user's location if your model requires it
-        if user_latitude is not None:
-            validated_data['user_latitude'] = user_latitude
-        if user_longitude is not None:
-            validated_data['user_longitude'] = user_longitude
+            # ✅ All shop_* fields will be automatically saved!
+
+        print("🔍 DEBUG - Final validated_data before save:")
+        print(f"shop_name: {validated_data.get('shop_name')}")
+        print(f"shop_address: {validated_data.get('shop_address')}")
+        print(f"latitude: {validated_data.get('latitude')}")
+        print(f"longitude: {validated_data.get('longitude')}")
+        print(f"shop_latitude: {validated_data.get('shop_latitude')}")
+        print(f"shop_longitude: {validated_data.get('shop_longitude')}")
 
         product = Product.objects.create(**validated_data)
+        
+        print(f"🔍 DEBUG - Created product:")
+        print(f"  - ID: {product.id}")
+        print(f"  - shop_name: {product.shop_name}")
+        print(f"  - shop_address: {product.shop_address}")
+        print(f"  - latitude: {product.latitude}")
+        print(f"  - longitude: {product.longitude}")
+        print(f"  - shop_latitude: {product.shop_latitude}")
+        print(f"  - shop_longitude: {product.shop_longitude}")
         
         for image in uploaded_images:
             ProductImage.objects.create(product=product, image=image)
 
         return product
+
 class CollectionSerializer(serializers.ModelSerializer):
     products = ProductSerializer(many=True, read_only=True)
     products_count = serializers.IntegerField(read_only=True)   
@@ -143,6 +170,3 @@ class CollectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Collection
         fields = ['id', 'title', 'products_count', 'products']
-        
-
-

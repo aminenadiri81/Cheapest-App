@@ -14,6 +14,12 @@ const useProduct = (productId: number | null) =>
     queryFn: async () => {
       if (!productId) throw new Error("No product id provided");
       const res = await apiClient.get<FetchProducts>(`/products/${productId}/`);
+
+      // DEBUG: Log the product data
+      console.log("🔍 Single product data:", res.data);
+      console.log("🏪 Shop name:", res.data.shop_name);
+      console.log("📍 Shop address:", res.data.shop_address);
+
       return res.data;
     },
     enabled: !!productId, // Only run query if productId is truthy

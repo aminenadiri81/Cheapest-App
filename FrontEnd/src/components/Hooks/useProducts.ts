@@ -6,12 +6,32 @@ export interface FetchProducts {
   title: string;
   price: number;
   collection: number;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   description?: string;
-  images: Array<{ image: string }>;
-  shop_name: string;
-  shop_address: string;
+  images: Array<{ 
+    id: number;
+    image: string;
+  }>;
+  
+  // Shop information fields - ADDED MISSING FIELDS
+  shop_name?: string | null;
+  shop_address?: string | null;
+  shop_place_id?: string | null;
+  shop_latitude?: number | null;  // ADD THIS
+  shop_longitude?: number | null; // ADD THIS
+  
+  // Related shop object (if exists)
+  shop?: {
+    id: number;
+    name: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    rating?: number;
+    place_id?: string;
+  } | null;
+  
   localisation?: string;
   created_at: string;
   user_latitude: number;
@@ -42,8 +62,19 @@ const useProducts = (query: ProductQuery) => useQuery<PaginatedProducts, Error>(
             collection: query.selectedCollection,
         }
       });
+      
+      // DEBUG: Log the first product to see all shop data
+      if (res.data.results.length > 0) {
+        console.log('🔍 API Response - First product data:', res.data.results[0]);
+        console.log('🏪 Shop name:', res.data.results[0].shop_name);
+        console.log('📍 Shop address:', res.data.results[0].shop_address);
+        console.log('🗺️ Shop coordinates:', res.data.results[0].shop_latitude, res.data.results[0].shop_longitude);
+        console.log('📍 Product coordinates:', res.data.results[0].latitude, res.data.results[0].longitude);
+      }
+      
       return res.data;
     },
     placeholderData: keepPreviousData,
-  });
+});
+
 export default useProducts;

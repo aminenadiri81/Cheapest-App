@@ -1,5 +1,14 @@
-import { Box, Image, Text, HStack, IconButton, useDisclosure } from "@chakra-ui/react";
+import {
+  Box,
+  Image,
+  Text,
+  HStack,
+  IconButton,
+  VStack,
+  Badge,
+} from "@chakra-ui/react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@chakra-ui/icons";
+import { FaStore, FaMapMarkerAlt } from "react-icons/fa";
 import { useState } from "react";
 import type { FetchProducts } from "./Hooks/useProducts";
 
@@ -22,7 +31,9 @@ const ProductCard = ({ product, onTitleClick }: Props) => {
 
   const prevImage = () => {
     if (images.length > 1) {
-      setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+      setCurrentImageIndex(
+        (prev) => (prev - 1 + images.length) % images.length
+      );
     }
   };
 
@@ -33,19 +44,20 @@ const ProductCard = ({ product, onTitleClick }: Props) => {
       overflow="hidden"
       boxShadow="md"
       p={4}
+      bg="white"
     >
       {/* Image Display */}
       {hasImages ? (
         <Box position="relative" mb={2}>
-          <Image 
-            src={images[currentImageIndex].image} 
-            alt={`${product.title} - Image ${currentImageIndex + 1}`} 
-            borderRadius="md" 
+          <Image
+            src={images[currentImageIndex].image}
+            alt={`${product.title} - Image ${currentImageIndex + 1}`}
+            borderRadius="md"
             w="100%"
             h="200px"
             objectFit="cover"
           />
-          
+
           {/* Navigation arrows for multiple images */}
           {images.length > 1 && (
             <>
@@ -75,7 +87,7 @@ const ProductCard = ({ product, onTitleClick }: Props) => {
                 _hover={{ bg: "blackAlpha.700" }}
                 onClick={nextImage}
               />
-              
+
               {/* Image counter */}
               <Box
                 position="absolute"
@@ -95,33 +107,88 @@ const ProductCard = ({ product, onTitleClick }: Props) => {
         </Box>
       ) : (
         // No images - show placeholder
-        <Image 
-          src={placeholderImage} 
-          alt={product.title} 
-          borderRadius="md" 
+        <Image
+          src={placeholderImage}
+          alt={product.title}
+          borderRadius="md"
           mb={2}
           w="100%"
           h="200px"
           objectFit="cover"
         />
       )}
-      
-      <Box p={2}>
-        <Text
-          fontWeight="bold"
-          cursor="pointer"
-          onClick={() => onTitleClick?.(product.id)}
-          _hover={{ textDecoration: "underline", color: "blue.500" }}
-        >
-          {product.title}
-        </Text>
-        <Text color="gray.600">${product.price}</Text>
-        {hasImages && images.length > 1 && (
-          <Text fontSize="xs" color="gray.500" mt={1}>
-            {images.length} images
+
+      {/* Product Information */}
+      <VStack align="start" spacing={3}>
+        {/* Title and Price */}
+        <Box w="full">
+          <Text
+            fontWeight="bold"
+            fontSize="lg"
+            cursor="pointer"
+            onClick={() => onTitleClick?.(product.id)}
+            _hover={{ textDecoration: "underline", color: "blue.500" }}
+            mb={1}
+          >
+            {product.title}
           </Text>
+          <Text color="green.600" fontWeight="semibold" fontSize="xl">
+            €{product.price}
+          </Text>
+          {product.description && (
+            <Text fontSize="sm" color="gray.600" mt={2} noOfLines={2}>
+              {product.description}
+            </Text>
+          )}
+        </Box>
+
+        {/* Shop Information - THE KEY ADDITION! */}
+        {(product.shop_name || product.shop_address) && (
+          <Box
+            bg="blue.50"
+            p={3}
+            borderRadius="md"
+            w="full"
+            borderWidth="1px"
+            borderColor="blue.200"
+          >
+            <VStack align="start" spacing={1}>
+              {product.shop_name && (
+                <HStack>
+                  <FaStore color="#3182CE" />
+                  <Text fontWeight="semibold" color="blue.800" fontSize="sm">
+                    {product.shop_name}
+                  </Text>
+                </HStack>
+              )}
+              {product.shop_address && (
+                <HStack align="start">
+                  <FaMapMarkerAlt
+                    color="#718096"
+                    size="12px"
+                    style={{ marginTop: "2px" }}
+                  />
+                  <Text fontSize="xs" color="gray.600" lineHeight="1.3">
+                    {product.shop_address}
+                  </Text>
+                </HStack>
+              )}
+            </VStack>
+          </Box>
         )}
-      </Box>
+
+        {/* Image count and date */}
+        <HStack justify="space-between" w="full">
+          {hasImages && images.length > 1 && (
+            <Badge colorScheme="gray" variant="subtle">
+              📸 {images.length} images
+            </Badge>
+          )}
+          <Text fontSize="xs" color="gray.500">
+            {new Date(product.created_at).toLocaleDateString()}
+          </Text>
+        </HStack>
+      </VStack>
     </Box>
   );
 };
