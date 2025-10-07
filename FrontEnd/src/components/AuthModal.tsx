@@ -17,7 +17,7 @@ import {
   Button,
   Text,
 } from "@chakra-ui/react";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth } from "./context/AuthContext";
 
@@ -42,40 +42,20 @@ export default function AuthModal({
 }: AuthModalProps) {
   const { login, register, isAuthenticated } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const hasTriedCloseRef = useRef(false);
 
   const loginForm = useForm<LoginFormValues>();
   const registerForm = useForm<RegisterFormValues>();
 
   const selectedIndex = useMemo(() => tabIndexMap[defaultTab], [defaultTab]);
 
-  // Reset the ref when modal opens
+  // Auto-close when authenticated
   useEffect(() => {
-    if (isOpen) {
-      hasTriedCloseRef.current = false;
-      console.log("Modal opened, reset close flag");
-    }
-  }, [isOpen]);
-
-  // Close modal when authenticated - only try once
-  useEffect(() => {
-    if (isAuthenticated && isOpen && !hasTriedCloseRef.current) {
-      console.log("Authenticated detected, closing modal NOW");
-      hasTriedCloseRef.current = true;
-
-      // Force close immediately
+    if (isAuthenticated && isOpen) {
       onClose();
-
-      // Reset form state
-      loginForm.reset();
-      setIsSubmitting(false);
-
-      console.log("Modal close executed");
     }
-  }, [isAuthenticated, isOpen]);
+  }, [isAuthenticated]);
 
   const handleClose = () => {
-    console.log("handleClose called manually");
     onClose();
     loginForm.reset();
     registerForm.reset();
@@ -83,26 +63,10 @@ export default function AuthModal({
   };
 
   const handleLogin = async (values: LoginFormValues) => {
-    console.log("=== LOGIN STARTING ===");
     setIsSubmitting(true);
-    hasTriedCloseRef.current = false;
-
     try {
-      console.log("Calling login...");
       await login(values);
-      console.log("Login promise resolved");
-
-      // The useEffect should handle closing, but let's also do it here as backup
-      setTimeout(() => {
-        if (!hasTriedCloseRef.current) {
-          console.log("Backup close triggered");
-          onClose();
-          loginForm.reset();
-          setIsSubmitting(false);
-        }
-      }, 100);
     } catch (error) {
-      console.error("Login error:", error);
       setIsSubmitting(false);
     }
   };
@@ -113,13 +77,13 @@ export default function AuthModal({
       await register(values);
       registerForm.reset();
     } catch (error) {
-      console.error("Registration failed:", error);
+      // Error handled by context
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  console.log("AuthModal render:", { isOpen, isAuthenticated, isSubmitting });
+  if (!isOpen) return null;
 
   return (
     <Modal

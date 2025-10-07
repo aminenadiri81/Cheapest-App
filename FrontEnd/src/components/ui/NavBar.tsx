@@ -11,7 +11,7 @@ import {
   useOutsideClick,
 } from "@chakra-ui/react";
 import { ChevronDownIcon } from "@chakra-ui/icons";
-import { FaSignInAlt, FaSignOutAlt, FaUserPlus } from "react-icons/fa";
+import { FaSignInAlt, FaSignOutAlt, FaUserPlus, FaBox } from "react-icons/fa";
 import { useState, useRef } from "react";
 import Cheapest from "../assets/Cheapest.webp";
 import { ColorModeButton } from "./color-mode";
@@ -20,16 +20,16 @@ import AuthModal from "../../components/AuthModal";
 
 interface NavBarProps {
   onAddProductClick: () => void;
+  onMyProductsClick: () => void;
 }
 
-const NavBar = ({ onAddProductClick }: NavBarProps) => {
+const NavBar = ({ onAddProductClick, onMyProductsClick }: NavBarProps) => {
   const { user, isAuthenticated, logout } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"signin" | "signup">(
     "signin"
   );
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [modalKey, setModalKey] = useState(0); // Add this to force remount
   const menuRef = useRef<HTMLDivElement>(null);
 
   useOutsideClick({
@@ -41,7 +41,6 @@ const NavBar = ({ onAddProductClick }: NavBarProps) => {
   const openModal = (tab: "signin" | "signup") => {
     setAuthModalTab(tab);
     setIsAuthModalOpen(true);
-    setModalKey((prev) => prev + 1); // Change key to force fresh mount
   };
 
   const closeModal = () => {
@@ -58,6 +57,11 @@ const NavBar = ({ onAddProductClick }: NavBarProps) => {
   const handleLogout = () => {
     setIsUserMenuOpen(false);
     logout();
+  };
+
+  const handleMyProducts = () => {
+    setIsUserMenuOpen(false);
+    onMyProductsClick();
   };
 
   return (
@@ -123,6 +127,16 @@ const NavBar = ({ onAddProductClick }: NavBarProps) => {
                   <Button
                     variant="ghost"
                     justifyContent="flex-start"
+                    leftIcon={<FaBox />}
+                    onClick={handleMyProducts}
+                    borderRadius={0}
+                  >
+                    My Products
+                  </Button>
+                  <Divider />
+                  <Button
+                    variant="ghost"
+                    justifyContent="flex-start"
                     leftIcon={<FaSignOutAlt />}
                     color="red.500"
                     onClick={handleLogout}
@@ -158,10 +172,8 @@ const NavBar = ({ onAddProductClick }: NavBarProps) => {
         </HStack>
       </HStack>
 
-      {/* Only render modal when it should be open */}
-      {isAuthModalOpen && (
+      {!isAuthenticated && (
         <AuthModal
-          key={modalKey}
           isOpen={isAuthModalOpen}
           onClose={closeModal}
           defaultTab={authModalTab}
