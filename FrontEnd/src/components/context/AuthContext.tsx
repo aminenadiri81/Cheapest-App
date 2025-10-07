@@ -3,11 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@chakra-ui/react";
 import { authService } from "../../services/AuthServices";
 import type {
-  AuthTokens,
   LoginCredentials,
   RegisterCredentials,
+  AuthTokens,
   User,
-  ChangePasswordData,
 } from "../types/AuthType";
 
 interface AuthContextType {
@@ -15,9 +14,6 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => void;
-  changePassword: (credentials: ChangePasswordData) => void;
-  forgotPassword: (email: string) => void;
-  isLoggingIn: boolean; // add
   logout: () => void;
 }
 
@@ -34,76 +30,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     queryFn: authService.getCurrentUser,
     enabled: !!localStorage.getItem("access_token"),
     retry: false,
-    staleTime: 5 * 60 * 1000,
   });
 
   const loginMutation = useMutation<AuthTokens, Error, LoginCredentials>({
     mutationFn: authService.login,
-    onSuccess: (tokens) => {
+    onSuccess: async (tokens) => {
       localStorage.setItem("access_token", tokens.access);
       localStorage.setItem("refresh_token", tokens.refresh);
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
-      toast({ title: "Login successful", status: "success", duration: 3000 });
+      // Wait for user data to be fetched
+      await queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      await queryClient.refetchQueries({ queryKey: ["currentUser"] });
+      toast({ title: "Login successful", status: "success" });
     },
     onError: () => {
-      toast({ title: "Login failed", status: "error", duration: 5000 });
+      toast({ title: "Login failed", status: "error" });
     },
   });
 
-  const registerMutation = useMutation<void, Error, RegisterCredentials>({
+  const registerMutation = useMutation<User, Error, RegisterCredentials>({
     mutationFn: authService.register,
     onSuccess: () => {
-      toast({
-        title: "Registration successful",
-        description: "You can now sign in.",
-        status: "success",
-        duration: 5000,
-      });
+      toast({ title: "Registration successful", status: "success" });
     },
     onError: () => {
-      toast({ title: "Registration failed", status: "error", duration: 5000 });
+      toast({ title: "Registration failed", status: "error" });
     },
   });
 
-  const changePasswordMutation = useMutation<void, Error, ChangePasswordData>({
-    mutationFn: (credentials: ChangePasswordData) =>
-      authService.changePassword(credentials),
-    onSuccess: () => {
-      toast({ title: "Password updated", status: "success", duration: 4000 });
-    },
-    onError: () => {
-      toast({
-        title: "Password update failed",
-        status: "error",
-        duration: 5000,
-      });
-    },
-  });
-
-  const forgotPasswordMutation = useMutation<void, Error, string>({
-    mutationFn: authService.forgotPassword,
-    onSuccess: () => {
-      toast({
-        title: "Reset email sent",
-        status: "success",
-        duration: 4000,
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Failed to send reset email",
-        status: "error",
-        duration: 5000,
-      });
-    },
-  });
-
-  const logout = (): void => {
+  const logout = () => {
     authService.logout();
-    queryClient.cancelQueries({ queryKey: ["currentUser"] });
-    queryClient.setQueryData<User | null>(["currentUser"], null);
-    queryClient.removeQueries({ queryKey: ["currentUser"] });
-    toast({ title: "Logged out", status: "info", duration: 3000 });
+    queryClient.setQueryData(["currentUser"], null);
+    toast({ title: "Logged out", status: "info" });
   };
 
   const value: AuthContextType = {
@@ -112,12 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     login: async (credentials) => {
       await loginMutation.mutateAsync(credentials);
     },
-    register: async (credentials) => {
-      await registerMutation.mutateAsync(credentials);
-    },
-    changePassword: changePasswordMutation.mutate,
-    forgotPassword: forgotPasswordMutation.mutate,
-    isLoggingIn: loginMutation.isPending,
+    register: registerMutation.mutate,
     logout,
   };
 

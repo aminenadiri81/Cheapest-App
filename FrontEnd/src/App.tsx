@@ -6,8 +6,8 @@ import NavBar from "./components/ui/NavBar";
 import ProductGrid from "./components/ProductGrid.tsx";
 import CollectionList from "./components/CollectionList.tsx";
 import ProductForm from "./components/ProductForm.tsx";
-import { AuthProvider } from "./components/context/AuthContext";
 import type { FetchCollection } from "./components/Hooks/useCollections";
+import { AuthProvider } from "./components/context/AuthContext.tsx";
 
 // Create a client
 const queryClient = new QueryClient({
@@ -56,9 +56,7 @@ function App() {
             <GridItem area={"aside"}>
               <CollectionList
                 selectedCollection={selectedCollection}
-                onSelectCollection={(collection) =>
-                  setSelectedCollection(collection)
-                }
+                onSelectCollection={setSelectedCollection}
               />
             </GridItem>
             <GridItem area={"main"} minHeight={"100vh"}>

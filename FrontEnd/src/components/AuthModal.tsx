@@ -17,27 +17,22 @@ import {
   Button,
   Text,
 } from "@chakra-ui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth } from "./context/AuthContext";
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultTab: "signin" | "signup" | "changepassword";
+  defaultTab: "signin" | "signup";
 }
 
 type LoginFormValues = { email: string; password: string };
 type RegisterFormValues = { email: string; password: string };
-type ChangePasswordFormValues = {
-  currentPassword: string;
-  newPassword: string;
-};
 
 const tabIndexMap: Record<AuthModalProps["defaultTab"], number> = {
   signin: 0,
   signup: 1,
-  changepassword: 2,
 };
 
 export default function AuthModal({
@@ -45,69 +40,95 @@ export default function AuthModal({
   onClose,
   defaultTab,
 }: AuthModalProps) {
-  const { login, register, changePassword, isAuthenticated } = useAuth();
-  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const { login, register, isAuthenticated } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const hasTriedCloseRef = useRef(false);
 
   const loginForm = useForm<LoginFormValues>();
   const registerForm = useForm<RegisterFormValues>();
-  const changePasswordForm = useForm<ChangePasswordFormValues>();
 
   const selectedIndex = useMemo(() => tabIndexMap[defaultTab], [defaultTab]);
 
+  // Reset the ref when modal opens
   useEffect(() => {
-    if (isAuthenticated && isOpen && !loginSubmitting) {
-      onClose();
-      loginForm.reset();
-      registerForm.reset();
-      changePasswordForm.reset();
+    if (isOpen) {
+      hasTriedCloseRef.current = false;
+      console.log("Modal opened, reset close flag");
     }
-  }, [
-    isAuthenticated,
-    isOpen,
-    loginSubmitting,
-    onClose,
-    loginForm,
-    registerForm,
-    changePasswordForm,
-  ]);
+  }, [isOpen]);
 
-  const handleRegister = async (values: RegisterFormValues) => {
-    try {
-      await register(values);
-      // Close the modal if registration is successful
+  // Close modal when authenticated - only try once
+  useEffect(() => {
+    if (isAuthenticated && isOpen && !hasTriedCloseRef.current) {
+      console.log("Authenticated detected, closing modal NOW");
+      hasTriedCloseRef.current = true;
+
+      // Force close immediately
       onClose();
-      registerForm.reset();
-    } catch (error) {
-      // Handle error (already handled in the AuthContext)
+
+      // Reset form state
+      loginForm.reset();
+      setIsSubmitting(false);
+
+      console.log("Modal close executed");
     }
+  }, [isAuthenticated, isOpen]);
+
+  const handleClose = () => {
+    console.log("handleClose called manually");
+    onClose();
+    loginForm.reset();
+    registerForm.reset();
+    setIsSubmitting(false);
   };
 
   const handleLogin = async (values: LoginFormValues) => {
-    setLoginSubmitting(true);
+    console.log("=== LOGIN STARTING ===");
+    setIsSubmitting(true);
+    hasTriedCloseRef.current = false;
+
     try {
+      console.log("Calling login...");
       await login(values);
-      // Close the modal if login is successful
-      onClose();
-      loginForm.reset();
-    } finally {
-      setLoginSubmitting(false);
+      console.log("Login promise resolved");
+
+      // The useEffect should handle closing, but let's also do it here as backup
+      setTimeout(() => {
+        if (!hasTriedCloseRef.current) {
+          console.log("Backup close triggered");
+          onClose();
+          loginForm.reset();
+          setIsSubmitting(false);
+        }
+      }, 100);
+    } catch (error) {
+      console.error("Login error:", error);
+      setIsSubmitting(false);
     }
   };
 
-  const handleChangePassword = (values: ChangePasswordFormValues) =>
-    changePassword({
-      currentPassword: values.currentPassword,
-      newPassword: values.newPassword,
-    });
+  const handleRegister = async (values: RegisterFormValues) => {
+    setIsSubmitting(true);
+    try {
+      await register(values);
+      registerForm.reset();
+    } catch (error) {
+      console.error("Registration failed:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  console.log("AuthModal render:", { isOpen, isAuthenticated, isSubmitting });
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       size="md"
       isCentered
-      closeOnOverlayClick={!loginSubmitting}
-      closeOnEsc={!loginSubmitting}
+      closeOnOverlayClick={!isSubmitting}
+      closeOnEsc={!isSubmitting}
     >
       <ModalOverlay />
       <ModalContent>
@@ -118,7 +139,6 @@ export default function AuthModal({
             <TabList mb={4}>
               <Tab>Sign In</Tab>
               <Tab>Sign Up</Tab>
-              <Tab>Change Password</Tab>
             </TabList>
             <TabPanels>
               <TabPanel>
@@ -127,9 +147,11 @@ export default function AuthModal({
                     <FormControl>
                       <FormLabel>Email</FormLabel>
                       <Input
+                        type="email"
                         {...loginForm.register("email", {
                           required: "Email is required",
                         })}
+                        disabled={isSubmitting}
                       />
                       {loginForm.formState.errors.email && (
                         <Text fontSize="sm" color="red.500">
@@ -144,6 +166,7 @@ export default function AuthModal({
                         {...loginForm.register("password", {
                           required: "Password is required",
                         })}
+                        disabled={isSubmitting}
                       />
                       {loginForm.formState.errors.password && (
                         <Text fontSize="sm" color="red.500">
@@ -155,7 +178,7 @@ export default function AuthModal({
                       type="submit"
                       colorScheme="blue"
                       width="full"
-                      isLoading={loginSubmitting}
+                      isLoading={isSubmitting}
                       loadingText="Signing in..."
                     >
                       Sign In
@@ -170,9 +193,11 @@ export default function AuthModal({
                     <FormControl>
                       <FormLabel>Email</FormLabel>
                       <Input
+                        type="email"
                         {...registerForm.register("email", {
                           required: "Email is required",
                         })}
+                        disabled={isSubmitting}
                       />
                       {registerForm.formState.errors.email && (
                         <Text fontSize="sm" color="red.500">
@@ -194,56 +219,14 @@ export default function AuthModal({
                         </Text>
                       )}
                     </FormControl>
-                    <Button type="submit" colorScheme="blue" width="full">
+                    <Button
+                      type="submit"
+                      colorScheme="blue"
+                      width="full"
+                      isLoading={isSubmitting}
+                      loadingText="Creating account..."
+                    >
                       Sign Up
-                    </Button>
-                  </VStack>
-                </form>
-              </TabPanel>
-
-              <TabPanel>
-                <form
-                  onSubmit={changePasswordForm.handleSubmit(
-                    handleChangePassword
-                  )}
-                >
-                  <VStack spacing={4} align="stretch">
-                    <FormControl>
-                      <FormLabel>Current Password</FormLabel>
-                      <Input
-                        type="password"
-                        {...changePasswordForm.register("currentPassword", {
-                          required: "Current password is required",
-                        })}
-                      />
-                      {changePasswordForm.formState.errors.currentPassword && (
-                        <Text fontSize="sm" color="red.500">
-                          {
-                            changePasswordForm.formState.errors.currentPassword
-                              .message
-                          }
-                        </Text>
-                      )}
-                    </FormControl>
-                    <FormControl>
-                      <FormLabel>New Password</FormLabel>
-                      <Input
-                        type="password"
-                        {...changePasswordForm.register("newPassword", {
-                          required: "New password is required",
-                        })}
-                      />
-                      {changePasswordForm.formState.errors.newPassword && (
-                        <Text fontSize="sm" color="red.500">
-                          {
-                            changePasswordForm.formState.errors.newPassword
-                              .message
-                          }
-                        </Text>
-                      )}
-                    </FormControl>
-                    <Button type="submit" colorScheme="blue" width="full">
-                      Change Password
                     </Button>
                   </VStack>
                 </form>

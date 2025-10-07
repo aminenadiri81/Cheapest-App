@@ -1,90 +1,45 @@
-import axios from 'axios';
-import type { GoogleShop, NearbyShop } from '../components/types/shops';
-
-// For Vite projects
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-
-// OR for Create React App (keep your existing code)
-// const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
-
-// OR hardcode for development
-// const API_BASE_URL = 'http://localhost:8000';
-
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// Add auth token if available
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('authToken');
-  if (token) {
-    config.headers.Authorization = `JWT ${token}`;
-  }
-  return config;
-});
+import type { GoogleShop, NearbyShop } from "../components/types/shops";
+import apiClient from "./api-client";
 
 export const api = {
-  // Get Google Places nearby shops (your existing endpoint)
   getNearbyShops: async (latitude: number, longitude: number, radius: number = 50): Promise<GoogleShop[]> => {
-    const response = await apiClient.get('/shops/nearby/', {
-      params: {
-        lat: latitude,  // Changed from latitude to lat to match your backend
-        lng: longitude, // Changed from longitude to lng to match your backend
-        radius: radius,
-      },
+    const { data } = await apiClient.get("/shops/nearby/", {
+      params: { lat: latitude, lng: longitude, radius },
     });
-    return response.data;
+    return data;
   },
 
-  // Get custom registered shops from your Shop model
   getCustomShops: async (latitude: number, longitude: number, radius: number = 50): Promise<NearbyShop[]> => {
-    const response = await apiClient.get('/shops/', {
-      params: {
-        latitude: latitude,
-        longitude: longitude,
-        radius: radius,
-      },
+    const { data } = await apiClient.get("/shops/", {
+      params: { latitude, longitude, radius },
     });
-    return response.data;
+    return data;
   },
 
-  // Get collections
   getCollections: async () => {
-    const response = await apiClient.get('/collections/');
-    return response.data;
+    const { data } = await apiClient.get("/collections/");
+    return data;
   },
 
-  // Create product
   createProduct: async (productData: any) => {
     const formData = new FormData();
-    
-    Object.keys(productData).forEach(key => {
-      if (key === 'uploaded_images' && Array.isArray(productData[key])) {
-        productData[key].forEach((image: File) => {
-          formData.append('uploaded_images', image);
-        });
+    Object.keys(productData).forEach((key) => {
+      if (key === "uploaded_images" && Array.isArray(productData[key])) {
+        productData[key].forEach((image: File) => formData.append("uploaded_images", image));
       } else if (productData[key] !== null && productData[key] !== undefined) {
-        formData.append(key, productData[key].toString());
+        formData.append(key, String(productData[key]));
       }
     });
-
-    const response = await apiClient.post('/products/', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+    const { data } = await apiClient.post("/products/", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
-    return response.data;
+    return data;
   },
 
-  // Get products
   getProducts: async (params?: any) => {
-    const response = await apiClient.get('/products/', { params });
-    return response.data;
+    const { data } = await apiClient.get("/products/", { params });
+    return data;
   },
 };
 
-export { apiClient };
 export default api;
